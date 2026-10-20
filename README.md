@@ -66,7 +66,7 @@ git -C ~/Code/coreymcmahon/arch-dotfiles remote set-url origin git@github.com:co
 | `desktop`     | `stages/30-desktop.sh`     | Detect GPU vendor and install drivers, then `packages/desktop.txt` (greetd + tuigreet, Hyprland stack, Waybar, Mako, Dolphin extras, keyring, udiskie, Obsidian, Spotify, Tailscale, fonts, portals) |
 | `development` | `stages/40-development.sh` | Docker, mise, PHP build libraries; `mise use --global node@lts php@latest go@latest` |
 | `dotfiles`    | `stages/50-dotfiles.sh`    | Stow the groups in `packages/stow.txt` into `$HOME`; create empty `~/.bashrc.secrets` / `~/.bash_profile.secrets` (mode 600); `xdg-user-dirs-update` |
-| `services`    | `stages/60-services.sh`    | Install `etc/greetd/config.toml` and enable `greetd` (tty1 login, starts on next boot); install Brave managed policies to `/etc/brave/policies/managed`; enable `tailscaled.service`; unlock gnome-keyring via PAM and enable the gcr SSH agent; enable `docker.service`, `bluetooth.service`, PipeWire user units; add you to the `docker` and `video` (backlight) groups |
+| `services`    | `stages/60-services.sh`    | Install `etc/greetd/config.toml` and the `greetd.service` drop-in (keeps boot messages off the greeter), and enable `greetd` (tty1 login, starts on next boot); install Brave managed policies to `/etc/brave/policies/managed`; enable `tailscaled.service`; unlock gnome-keyring via PAM and enable the gcr SSH agent; enable `docker.service`, `bluetooth.service`, PipeWire user units; add you to the `docker` and `video` (backlight) groups |
 | `optional`    | `stages/90-optional.sh`    | Not run by default: `packages/optional.txt` (alacritty, kvantum, hyprpm, pigz) |
 
 Every stage is independently runnable (`stages/30-desktop.sh` works directly)
@@ -282,7 +282,7 @@ lib/common.sh     logging, dry-run wrappers, pacman/yay/systemd helpers, GPU det
 lib/stow.sh       conflict detection, backups, (re)stow
 stages/*.sh       one script per stage, runnable on their own
 packages/*.txt    declarative package and stow inventories
-etc/              system files installed by the services stage (greetd, Brave policies)
+etc/              system files installed by the services stage (greetd + its unit drop-in, Brave policies)
 tests/            test suite and command stubs
 <group>/          Stow packages (alacritty, bash, brave, ghostty, gtk, hypr, mako, nvim, scripts, spotify, tmux, waybar)
 ```

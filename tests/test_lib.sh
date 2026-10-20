@@ -101,10 +101,14 @@ test_services_stage_adds_video_group_for_swayosd() {
 
 test_services_stage_configures_greetd_without_starting_it() {
   export STUB_INSTALLED="greetd" GREETD_CONFIG="$SANDBOX/etc/greetd/config.toml" GREETD_PAM="$SANDBOX/etc/pam.d/greetd"
+  export GREETD_DROPIN="$SANDBOX/etc/systemd/system/greetd.service.d/override.conf"
   capture bash "$REPO_DIR/stages/60-services.sh"
   assert_eq 0 "$RC" "$OUT"
   assert_file "$GREETD_CONFIG"
   assert_contains "$(cat "$GREETD_CONFIG")" "start-hyprland"
+  assert_file "$GREETD_DROPIN"
+  assert_contains "$(cat "$GREETD_DROPIN")" "Type=idle"
+  assert_contains "$(cat "$STUB_LOG")" "sudo systemctl daemon-reload"
   assert_contains "$(cat "$STUB_LOG")" "sudo systemctl enable greetd.service"
   assert_not_contains "$(cat "$STUB_LOG")" "enable --now greetd.service"
   : >"$STUB_LOG"; export STUB_ENABLED="greetd.service"

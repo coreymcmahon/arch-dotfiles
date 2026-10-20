@@ -19,8 +19,10 @@ pkg_installed() {
 # --- Login greeter (greetd + tuigreet on tty1) ---------------------------------
 # The config is installed from the repo; greetd is enabled but NOT started now so
 # the current TTY session is not replaced mid-install. It takes over tty1 on the
-# next boot. GREETD_CONFIG/GREETD_PAM are overridable for tests.
+# next boot. A unit drop-in keeps boot messages from garbling the greeter.
+# GREETD_CONFIG/GREETD_DROPIN/GREETD_PAM are overridable for tests.
 GREETD_CONFIG=${GREETD_CONFIG:-/etc/greetd/config.toml}
+GREETD_DROPIN=${GREETD_DROPIN:-/etc/systemd/system/greetd.service.d/override.conf}
 GREETD_PAM=${GREETD_PAM:-/etc/pam.d/greetd}
 if pkg_installed greetd; then
   log "greetd (login greeter)"
@@ -28,6 +30,12 @@ if pkg_installed greetd; then
     info "$GREETD_CONFIG already up to date."
   else
     run_sudo install -Dm644 "$DOTFILES_DIR/etc/greetd/config.toml" "$GREETD_CONFIG"
+  fi
+  if cmp -s "$DOTFILES_DIR/etc/systemd/system/greetd.service.d/override.conf" "$GREETD_DROPIN" 2>/dev/null; then
+    info "$GREETD_DROPIN already up to date."
+  else
+    run_sudo install -Dm644 "$DOTFILES_DIR/etc/systemd/system/greetd.service.d/override.conf" "$GREETD_DROPIN"
+    if have systemctl; then run_sudo systemctl daemon-reload; fi
   fi
   if have systemctl && systemctl is-enabled --quiet greetd.service 2>/dev/null; then
     info "greetd.service already enabled."
