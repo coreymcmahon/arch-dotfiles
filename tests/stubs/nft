@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+echo "nft $*" >>"${STUB_LOG:-/dev/null}"
+[[ "$1" == list ]] && printf '%s\n' "${STUB_NFT_OUTPUT:-}"
+exit 0

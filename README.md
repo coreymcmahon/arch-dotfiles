@@ -273,6 +273,29 @@ running them is modified. They cover argument parsing, cwd independence,
 package inventories, install/skip logic, GPU detection, service idempotency,
 stow conflict handling and the bootstrap clone.
 
+## Extras (run manually)
+
+Opt-in system changes that `install.sh` never runs.
+
+- `extras/lan-ssh.sh enable|disable [--dry-run]`: expose SSH to the local
+  network only. `enable` installs an nftables firewall (default-drop input; SSH
+  and mDNS accepted only from `LAN_SUBNET`, plus any `LAN_TCP_PORTS`) and an
+  sshd drop-in (public keys only, no root, `SSH_USER@LAN_SUBNET` only), validates
+  both, then starts nftables before sshd. The previous `/etc/nftables.conf` is
+  kept as `/etc/nftables.conf.pre-lan-ssh`. `disable` stops sshd and removes the
+  drop-in but leaves the firewall up. Settings are at the top of the script and
+  can be overridden from the environment. Add each laptop's public key to
+  `~/.ssh/authorized_keys` first. Ports published by Docker (`-p`) bypass the
+  host's input chain; the ones listed in `LAN_DOCKER_PORTS` (default `20128`,
+  OmniRoute) are limited to `LAN_SUBNET` by a forward-chain rule instead.
+- `extras/omniroute.sh up|down [--dry-run]`: run the OmniRoute AI gateway in
+  Docker (pinned image, `omniroute-data` volume, port `20128`). `up` refuses to
+  start until the firewall above limits that port to the LAN, generates
+  `~/.config/omniroute/omniroute.env` (mode 600) with random secrets and
+  `REQUIRE_API_KEY=true` on first run, then (re)creates the container. Log in to
+  the dashboard with that file's `INITIAL_PASSWORD` and create an API key for
+  each client. `down` removes the container and keeps the data volume.
+
 ## Layout
 
 ```
@@ -283,6 +306,7 @@ lib/stow.sh       conflict detection, backups, (re)stow
 stages/*.sh       one script per stage, runnable on their own
 packages/*.txt    declarative package and stow inventories
 etc/              system files installed by the services stage (greetd + its unit drop-in, Brave policies)
+extras/           opt-in scripts run by hand (lan-ssh.sh, omniroute.sh)
 tests/            test suite and command stubs
 <group>/          Stow packages (alacritty, bash, brave, ghostty, gtk, hypr, mako, nvim, scripts, spotify, tmux, waybar)
 ```

@@ -11,13 +11,13 @@ fi
 
 status=0
 echo "==> bash -n syntax check"
-for f in install.sh bootstrap.sh lib/*.sh stages/*.sh tests/*.sh tests/stubs/*; do
+for f in install.sh bootstrap.sh lib/*.sh stages/*.sh extras/*.sh tests/*.sh tests/stubs/*; do
   bash -n "$f" || { echo "syntax error: $f" >&2; status=1; }
 done
 
 if command -v shellcheck >/dev/null 2>&1; then
   echo "==> shellcheck"
-  shellcheck -x install.sh bootstrap.sh lib/*.sh stages/*.sh tests/*.sh tests/stubs/* || status=1
+  shellcheck -x install.sh bootstrap.sh lib/*.sh stages/*.sh extras/*.sh tests/*.sh tests/stubs/* || status=1
 else
   echo "==> shellcheck not installed; skipping (see README: docker run koalaman/shellcheck)"
 fi
