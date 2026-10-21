@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Turn the displays off and keep them off until killed (hypridle's on-resume
+# does that). Some monitors (e.g. the AOC U2790B on HDMI) drop off the bus a few
+# seconds after DPMS off, then reconnect; Hyprland treats that as a new monitor
+# and turns it back on, and since hypridle already fired it never turns it off
+# again. Re-asserting DPMS off settles it after a reconnect or two.
+set -uo pipefail
+
+hyprctl dispatch dpms off >/dev/null
+while sleep 2; do
+  if hyprctl monitors all -j | jq -e 'any(.[]; .dpmsStatus)' >/dev/null; then
+    hyprctl dispatch dpms off >/dev/null
+  fi
+done
