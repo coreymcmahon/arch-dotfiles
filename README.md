@@ -40,10 +40,40 @@ start the desktop from the TTY:
 Hyprland
 ```
 
-Afterwards, switch the remote to SSH once your keys are in place:
+Afterwards, switch the remote to SSH once your keys are in place (see
+[SSH and GPG keys](#ssh-and-gpg-keys)):
 
 ```bash
 git -C ~/Code/coreymcmahon/arch-dotfiles remote set-url origin git@github.com:coreymcmahon/arch-dotfiles.git
+```
+
+### SSH and GPG keys
+
+Keys are per machine, so this is manual. The dotfiles stage already sets the
+git `user.name` / `user.email`.
+
+SSH: generate a key and add the public half to GitHub (Settings → SSH and GPG
+keys). The gcr SSH agent (`$SSH_AUTH_SOCK`, enabled by the services stage)
+picks up `~/.ssh/id_ed25519` and caches the passphrase in the keyring, so no
+`ssh-agent`/`ssh-add` or `~/.ssh/config` is needed.
+
+```bash
+ssh-keygen -t ed25519 -C "corey@coreymcmahon.com"
+wl-copy < ~/.ssh/id_ed25519.pub
+ssh -T git@github.com
+```
+
+GPG commit signing (optional): generate a key, add the exported public key to
+GitHub, then point git at it. `GPG_TTY` is already exported by `bash/.bashrc`
+so pinentry can prompt in the terminal.
+
+```bash
+gpg --full-generate-key                          # RSA 4096
+gpg --list-secret-keys --keyid-format=long       # key ID follows "sec rsa4096/"
+gpg --armor --export KEY_ID | wl-copy
+git config --global user.signingkey KEY_ID
+git config --global commit.gpgsign true
+echo test | gpg --clearsign                      # verify
 ```
 
 ## Stages
@@ -65,7 +95,7 @@ git -C ~/Code/coreymcmahon/arch-dotfiles remote set-url origin git@github.com:co
 | `aur`         | `stages/20-aur.sh`         | Build `yay-bin` as your user, then `packages/aur.txt` (Walker + elephant providers, Brave, 1Password, Slack, TablePlus, Claude Code, blueberry, iA Writer font, Catppuccin theme) |
 | `desktop`     | `stages/30-desktop.sh`     | Detect GPU vendor and install drivers, then `packages/desktop.txt` (greetd + tuigreet, Hyprland stack, Waybar, Mako, Dolphin extras, keyring, udiskie, Obsidian, Spotify, Tailscale, fonts, portals) |
 | `development` | `stages/40-development.sh` | Docker, mise, PHP build libraries; `mise use --global node@lts php@latest go@latest` |
-| `dotfiles`    | `stages/50-dotfiles.sh`    | Stow the groups in `packages/stow.txt` into `$HOME`; create empty `~/.bashrc.secrets` / `~/.bash_profile.secrets` (mode 600); `xdg-user-dirs-update` |
+| `dotfiles`    | `stages/50-dotfiles.sh`    | Stow the groups in `packages/stow.txt` into `$HOME`; create empty `~/.bashrc.secrets` / `~/.bash_profile.secrets` (mode 600); set git `user.name` / `user.email` if unset; `xdg-user-dirs-update` |
 | `services`    | `stages/60-services.sh`    | Install `etc/greetd/config.toml` and the `greetd.service` drop-in (keeps boot messages off the greeter), and enable `greetd` (tty1 login, starts on next boot); install Brave managed policies to `/etc/brave/policies/managed`; enable `tailscaled.service`; unlock gnome-keyring via PAM and enable the gcr SSH agent; enable `docker.service`, `bluetooth.service`, PipeWire user units; add you to the `docker` and `video` (backlight) groups |
 | `optional`    | `stages/90-optional.sh`    | Not run by default: `packages/optional.txt` (alacritty, kvantum, hyprpm, pigz) |
 
