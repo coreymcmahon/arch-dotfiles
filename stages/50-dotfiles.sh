@@ -40,6 +40,21 @@ for secrets in "$STOW_TARGET/.bashrc.secrets" "$STOW_TARGET/.bash_profile.secret
   fi
 done
 
+# Global git identity, written to ~/.gitconfig (not stowed, so tools that run
+# `git config --global` don't write into this repo). Only set when missing.
+GIT_USER_NAME="${GIT_USER_NAME:-Corey McMahon}"
+GIT_USER_EMAIL="${GIT_USER_EMAIL:-corey@coreymcmahon.com}"
+if have git; then
+  for kv in "user.name=$GIT_USER_NAME" "user.email=$GIT_USER_EMAIL"; do
+    key="${kv%%=*}"
+    if current=$(git config --global --get "$key"); then
+      info "git $key already set ($current); leaving it alone."
+    else
+      run git config --global "$key" "${kv#*=}"
+    fi
+  done
+fi
+
 # Create ~/Documents, ~/Pictures (hyprshot's default save dir) etc. if missing.
 if have xdg-user-dirs-update; then
   run xdg-user-dirs-update

@@ -41,6 +41,18 @@ test_secrets_files_created_private_and_kept() {
   assert_contains "$OUT" ".bash_profile.secrets exists"
 }
 
+test_git_identity_set_when_missing_and_kept() {
+  unset GIT_CONFIG_GLOBAL XDG_CONFIG_HOME
+  capture bash "$REPO_DIR/stages/50-dotfiles.sh" bash
+  assert_eq 0 "$RC" "$OUT"
+  assert_eq "Corey McMahon" "$(git config --global --get user.name)"
+  assert_eq "corey@coreymcmahon.com" "$(git config --global --get user.email)"
+  git config --global user.email other@example.com
+  capture bash "$REPO_DIR/stages/50-dotfiles.sh" bash
+  assert_eq "other@example.com" "$(git config --global --get user.email)"
+  assert_contains "$OUT" "git user.email already set"
+}
+
 test_single_group_selection() {
   make_fixture
   capture stage app
