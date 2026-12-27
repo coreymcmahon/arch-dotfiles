@@ -46,6 +46,36 @@ test_lan_ssh_enable_restricts_to_subnet() {
   assert_not_contains "$(cat "$STUB_LOG")" "restart"
 }
 
+test_lan_ssh_accepts_the_tailnet_on_its_interface() {
+  lan_ssh_env
+  export SSH_USER="alice" LAN_SUBNET="10.0.0.0/24"
+  capture bash "$REPO_DIR/extras/lan-ssh.sh" enable
+  assert_eq 0 "$RC" "$OUT"
+  local rules; rules=$(cat "$NFTABLES_CONF")
+  assert_contains "$rules" 'iifname "tailscale0" tcp dport 22 accept'
+  assert_contains "$rules" 'iifname "tailscale0" udp dport 60000-61000 accept'
+  assert_contains "$rules" 'iifname "tailscale0" tcp dport { 53, 80, 443 } accept'
+  assert_contains "$rules" 'iifname "tailscale0" udp dport { 53 } accept'
+  assert_contains "$(cat "$SSHD_DROPIN")" 'AllowUsers alice@10.0.0.0/24 alice@100.64.0.0/10 alice@fd7a:115c:a1e0::/48'
+}
+
+test_lan_ssh_can_leave_the_tailnet_out() {
+  lan_ssh_env
+  export SSH_USER="alice" LAN_SUBNET="10.0.0.0/24" TAILNET_IFACE=""
+  capture bash "$REPO_DIR/extras/lan-ssh.sh" enable
+  assert_eq 0 "$RC" "$OUT"
+  assert_not_contains "$(cat "$NFTABLES_CONF")" 'iifname'
+  assert_contains "$(cat "$SSHD_DROPIN")" 'AllowUsers alice@10.0.0.0/24'
+  assert_not_contains "$(cat "$SSHD_DROPIN")" '100.64.0.0/10'
+}
+
+test_lan_ssh_rejects_bad_tailnet_ports() {
+  lan_ssh_env
+  TAILNET_TCP_PORTS="80,443" capture bash "$REPO_DIR/extras/lan-ssh.sh" enable
+  assert_eq 1 "$RC"
+  assert_contains "$OUT" "TAILNET_TCP_PORTS must be space-separated numbers"
+}
+
 test_lan_ssh_removes_dropin_when_sshd_rejects_it() {
   lan_ssh_env
   export STUB_SSHD_RC=1

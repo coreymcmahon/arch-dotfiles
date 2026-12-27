@@ -308,9 +308,13 @@ stow conflict handling and the bootstrap clone.
 Opt-in system changes that `install.sh` never runs.
 
 - `extras/lan-ssh.sh enable|disable [--dry-run]`: expose SSH to the local
-  network only. `enable` installs an nftables firewall (default-drop input; SSH
-  and mDNS accepted only from `LAN_SUBNET`, plus any `LAN_TCP_PORTS`) and an
-  sshd drop-in (public keys only, no root, `SSH_USER@LAN_SUBNET` only), validates
+  network and the tailnet only. `enable` installs an nftables firewall
+  (default-drop input; SSH and mDNS accepted only from `LAN_SUBNET`, plus any
+  `LAN_TCP_PORTS`; on `TAILNET_IFACE` (`tailscale0`), SSH, mosh and
+  `TAILNET_TCP_PORTS`/`TAILNET_UDP_PORTS`, by default slashnode's DNS on 53 and
+  Caddy on 80 and 443; `TAILNET_IFACE=""` accepts nothing from the tailnet) and
+  an sshd drop-in (public keys only, no root, `SSH_USER` only, from `LAN_SUBNET`
+  or `TAILNET_RANGES`), validates
   both, then starts nftables before sshd. The previous `/etc/nftables.conf` is
   kept as `/etc/nftables.conf.pre-lan-ssh`. `disable` stops sshd and removes the
   drop-in but leaves the firewall up. Settings are at the top of the script and
